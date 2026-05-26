@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nexus IA</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: linear-gradient(135deg, #0c0a1f, #1a0b3d, #2d0b5e);
+      color: #e0dfff;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      padding: 25px 20px;
+      text-align: center;
+      background: rgba(10, 5, 35, 0.85);
+      border-bottom: 4px solid #00ffcc;
+      box-shadow: 0 4px 20px rgba(0, 255, 204, 0.2);
+      position: relative;
+    }
+
+    h1 {
+      font-size: 2.6em;
+      color: #00ffcc;
+      text-shadow: 0 0 25px #00ffcc, 0 0 40px #00ffcc;
+      letter-spacing: 2px;
+    }
+
+    .subtitle {
+      color: #b0a0ff;
+      margin-top: 8px;
+      font-size: 1.1em;
+    }
+
+    .chat-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 30px 25px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      background: rgba(0, 0, 0, 0.4);
+    }
+
+    .message {
+      max-width: 88%;
+      padding: 16px 22px;
+      border-radius: 22px;
+      line-height: 1.65;
+      font-size: 1.08em;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #00ffcc, #00ccaa);
+      color: black;
+      border-bottom-right-radius: 6px;
+    }
+
+    .assistant {
+      align-self: flex-start;
+      background: rgba(45, 20, 90, 0.85);
+      border: 1px solid #00ffcc44;
+      border-bottom-left-radius: 6px;
+    }
+
+    .input-area {
+      padding: 22px 25px;
+      background: rgba(10, 5, 35, 0.95);
+      border-top: 3px solid #00ffcc;
+    }
+
+    input {
+      width: 100%;
+      padding: 20px 24px;
+      border: none;
+      border-radius: 50px;
+      background: #1c1633;
+      color: white;
+      font-size: 1.15em;
+      box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    .buttons {
+      margin-top: 15px;
+      display: flex;
+      gap: 12px;
+    }
+
+    button {
+      padding: 14px 32px;
+      border: none;
+      border-radius: 50px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 1.02em;
+      transition: all 0.3s;
+    }
+
+    .send-btn {
+      background: #00ffcc;
+      color: black;
+      flex: 1;
+    }
+
+    .send-btn:hover { background: #00e6b8; transform: scale(1.03); }
+
+    .clear-btn {
+      background: #ff3366;
+      color: white;
+    }
+
+    .clear-btn:hover { background: #ff1a4d; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>✦ NEXUS IA ✦</h1>
+    <p class="subtitle">Desenvolvida por Miguel Ramos Lopes</p>
+  </header>
+
+  <div class="chat-container" id="chat"></div>
+
+  <div class="input-area">
+    <input type="text" id="messageInput" placeholder="Digite sua mensagem e pressione Enter..." autocomplete="off">
+    <div class="buttons">
+      <button class="send-btn" onclick="sendMessage()">Enviar</button>
+      <button class="clear-btn" onclick="clearChat()">Limpar</button>
+    </div>
+  </div>
+
+  <script>
+    const chat = document.getElementById('chat');
+    const input = document.getElementById('messageInput');
+    let userId = "user_" + Date.now().toString(36);
+
+    function addMessage(text, sender) {
+      const div = document.createElement('div');
+      div.className = `message ${sender}`;
+      div.innerHTML = text.replace(/\n/g, '<br>');
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    async function sendMessage() {
+      const message = input.value.trim();
+      if (!message) return;
+
+      addMessage(message, 'user');
+      input.value = '';
+
+      try {
+        const res = await fetch('http://localhost:3000/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message, userId })
+        });
+
+        const data = await res.json();
+        addMessage(data.reply || "Sem resposta...", 'assistant');
+      } catch (err) {
+        addMessage("❌ Erro de conexão. Verifique se o terminal está rodando.", 'assistant');
+      }
+    }
+
+    // Enter para enviar
+    input.addEventListener('keypress', e => {
+      if (e.key === 'Enter') sendMessage();
+    });
+
+    async function clearChat() {
+      if (confirm("Limpar toda a conversa?")) {
+        await fetch(`http://localhost:3000/chat/${userId}`, { method: 'DELETE' });
+        chat.innerHTML = '';
+        addMessage("✅ Conversa limpa.\nOlá! Eu sou a Nexus IA, desenvolvida por Miguel Ramos Lopes.\nComo posso ajudar hoje?", 'assistant');
+      }
+    }
+
+    window.onload = () => {
+      addMessage("Olá! Eu sou a **Nexus IA**, desenvolvida por **Miguel Ramos Lopes**.\nNo que posso te ajudar hoje?", 'assistant');
+    };
+  </script>
+</body>
+</html>
